@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>MoneyMap Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    .dark body {
+      background-color: #111827;
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body class="bg-gray-100 text-gray-800 transition-colors duration-300">
+
+  <!-- Header -->
+  <header class="bg-white shadow p-4 flex justify-between items-center" id="header">
+    <h1 class="text-2xl font-bold">💰 MoneyMap Dashboard</h1>
+    <button id="toggleDark" class="bg-gray-200 px-4 py-1 rounded">🌓 Toggle Dark Mode</button>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-5xl mx-auto px-4 py-6">
+
+    <!-- Add Expense -->
+    <section class="bg-white p-6 rounded shadow mb-6" id="formSection">
+      <h2 class="text-xl font-semibold mb-4">➕ Add Expense</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <input id="category" type="text" placeholder="Category (e.g. Food)" class="p-3 border rounded">
+        <input id="amount" type="number" placeholder="Amount (₹)" class="p-3 border rounded">
+        <input id="month" type="text" placeholder="Month (e.g. Aug 2025)" class="p-3 border rounded">
+        <button onclick="addExpense()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">Add</button>
+      </div>
+    </section>
+
+    <!-- Expense Chart -->
+    <section class="bg-white p-6 rounded shadow mb-6" id="chartSection">
+      <h2 class="text-xl font-semibold mb-4">📊 Monthly Expense Overview</h2>
+      <canvas id="expenseChart" height="100"></canvas>
+    </section>
+
+    <!-- Expense Table -->
+    <section class="bg-white p-6 rounded shadow" id="tableSection">
+      <h2 class="text-xl font-semibold mb-4">🧾 Expense History</h2>
+      <table class="w-full text-left border border-gray-300" id="expenseTableContainer">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-4 py-2 border">#</th>
+            <th class="px-4 py-2 border">Category</th>
+            <th class="px-4 py-2 border">Amount</th>
+            <th class="px-4 py-2 border">Month</th>
+          </tr>
+        </thead>
+        <tbody id="expenseTable" class="divide-y divide-gray-300"></tbody>
+      </table>
+    </section>
+
+  </main>
+
+  <!-- JavaScript -->
+  <script>
+    const ctx = document.getElementById('expenseChart').getContext('2d');
+    let expenses = [];
+
+    const chart = new Chart(ctx, {
+      type: 'bar',
+      data: {
+        labels: [],
+        datasets: [{
+          label: 'Expenses (₹)',
+          data: [],
+          backgroundColor: '#3b82f6'
+        }]
+      },
+      options: {
+        responsive: true,
+        scales: {
+          y: { beginAtZero: true }
+        }
+      }
+    });
+
+    function updateChart() {
+      const totals = {};
+      expenses.forEach(e => {
+        const label = `${e.month} - ${e.category}`;
+        totals[label] = (totals[label] || 0) + parseFloat(e.amount);
+      });
+
+      chart.data.labels = Object.keys(totals);
+      chart.data.datasets[0].data = Object.values(totals);
+      chart.update();
+    }
+
+    function updateTable() {
+      const table = document.getElementById('expenseTable');
+      table.innerHTML = '';
+      expenses.forEach((e, i) => {
+        table.innerHTML += `
+          <tr>
+            <td class="px-4 py-2 border">${i + 1}</td>
+            <td class="px-4 py-2 border">${e.category}</td>
+            <td class="px-4 py-2 border">₹${e.amount}</td>
+            <td class="px-4 py-2 border">${e.month}</td>
+          </tr>`;
+      });
+    }
+
+    function addExpense() {
+      const category = document.getElementById('category').value.trim();
+      const amount = parseFloat(document.getElementById('amount').value.trim());
+      const month = document.getElementById('month').value.trim();
+
+      if (!category || isNaN(amount) || amount <= 0 || !month) {
+        alert("Please enter valid category, amount, and month.");
+        return;
+      }
+
+      expenses.push({ category, amount, month });
+
+      document.getElementById('category').value = '';
+      document.getElementById('amount').value = '';
+      document.getElementById('month').value = '';
+
+      updateTable();
+      updateChart();
+    }
+
+    document.getElementById('toggleDark').addEventListener('click', () => {
+      document.documentElement.classList.toggle('dark');
+
+      const sections = ['header', 'formSection', 'chartSection', 'tableSection'];
+      sections.forEach(id => {
+        document.getElementById(id).classList.toggle('bg-gray-800');
+        document.getElementById(id).classList.toggle('text-white');
+      });
+
+      const table = document.getElementById('expenseTableContainer');
+      table.classList.toggle('border-gray-700');
+      table.querySelectorAll('thead').forEach(th => {
+        th.classList.toggle('bg-gray-700');
+      });
+
+      document.body.classList.toggle('bg-gray-100');
+      document.body.classList.toggle('bg-gray-900');
+      document.body.classList.toggle('text-gray-800');
+      document.body.classList.toggle('text-white');
+    });
+  </script>
+
+</body>
+</html>
