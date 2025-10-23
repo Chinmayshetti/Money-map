@@ -20,136 +20,207 @@
   <!-- Header -->
   <header class="bg-white shadow p-4 flex justify-between items-center" id="header">
     <h1 class="text-2xl font-bold">💰 MoneyMap Dashboard</h1>
-    <button id="toggleDark" class="bg-gray-200 px-4 py-1 rounded">🌓 Toggle Dark Mode</button>
+    <div class="flex gap-2 items-center">
+      <button id="sendEmail" class="bg-green-600 text-white px-3 py-1 rounded">Send Summary Email</button>
+      <button id="toggleDark" class="bg-gray-200 px-3 py-1 rounded">🌓</button>
+      <button id="logout" class="bg-red-600 text-white px-3 py-1 rounded">Logout</button>
+    </div>
   </header>
 
   <!-- Main Content -->
   <main class="max-w-5xl mx-auto px-4 py-6">
 
-    <!-- Add Expense -->
+    <!-- Add Sales / Expense / Purchase -->
     <section class="bg-white p-6 rounded shadow mb-6" id="formSection">
-      <h2 class="text-xl font-semibold mb-4">➕ Add Expense</h2>
-      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
-        <input id="category" type="text" placeholder="Category (e.g. Food)" class="p-3 border rounded">
+      <h2 class="text-xl font-semibold mb-4">➕ Quick Add</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-6 gap-4 mb-4">
+        <select id="type" class="p-3 border rounded">
+          <option value="sale">Sale</option>
+          <option value="expense">Expense</option>
+          <option value="purchase">Purchase</option>
+        </select>
+        <input id="date" type="date" class="p-3 border rounded">
         <input id="amount" type="number" placeholder="Amount (₹)" class="p-3 border rounded">
-        <input id="month" type="text" placeholder="Month (e.g. Aug 2025)" class="p-3 border rounded">
-        <button onclick="addExpense()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">Add</button>
+        <input id="category" type="text" placeholder="Category (expense only)" class="p-3 border rounded">
+        <select id="party" class="p-3 border rounded"></select>
+        <button onclick="quickAdd()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded">Add</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-6 gap-4">
+        <input id="description" type="text" placeholder="Description (optional)" class="p-3 border rounded sm:col-span-5">
+        <button onclick="addParty()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded">Add Party</button>
       </div>
     </section>
 
-    <!-- Expense Chart -->
+    <!-- Summary -->
     <section class="bg-white p-6 rounded shadow mb-6" id="chartSection">
-      <h2 class="text-xl font-semibold mb-4">📊 Monthly Expense Overview</h2>
-      <canvas id="expenseChart" height="100"></canvas>
+      <h2 class="text-xl font-semibold mb-4">📊 Summary</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div class="p-4 border rounded"><div class="text-gray-500">Sales</div><div id="sumSales" class="text-2xl font-bold">₹0</div></div>
+        <div class="p-4 border rounded"><div class="text-gray-500">Expenses</div><div id="sumExpenses" class="text-2xl font-bold">₹0</div></div>
+        <div class="p-4 border rounded"><div class="text-gray-500">Purchases</div><div id="sumPurchases" class="text-2xl font-bold">₹0</div></div>
+        <div class="p-4 border rounded"><div class="text-gray-500">Profit</div><div id="sumProfit" class="text-2xl font-bold">₹0</div></div>
+      </div>
     </section>
 
-    <!-- Expense Table -->
+    <!-- Tables -->
     <section class="bg-white p-6 rounded shadow" id="tableSection">
-      <h2 class="text-xl font-semibold mb-4">🧾 Expense History</h2>
-      <table class="w-full text-left border border-gray-300" id="expenseTableContainer">
-        <thead class="bg-gray-100">
-          <tr>
-            <th class="px-4 py-2 border">#</th>
-            <th class="px-4 py-2 border">Category</th>
-            <th class="px-4 py-2 border">Amount</th>
-            <th class="px-4 py-2 border">Month</th>
-          </tr>
-        </thead>
-        <tbody id="expenseTable" class="divide-y divide-gray-300"></tbody>
-      </table>
+      <h2 class="text-xl font-semibold mb-4">🧾 Records</h2>
+      <div class="mb-2 flex gap-2">
+        <input id="from" type="date" class="p-2 border rounded" placeholder="From">
+        <input id="to" type="date" class="p-2 border rounded" placeholder="To">
+        <button onclick="refreshAll()" class="bg-gray-700 text-white px-3 py-1 rounded">Refresh</button>
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div>
+          <h3 class="font-semibold mb-2">Sales</h3>
+          <table class="w-full text-left border border-gray-300">
+            <thead class="bg-gray-100">
+              <tr><th class="px-2 py-1 border">Date</th><th class="px-2 py-1 border">Amount</th><th class="px-2 py-1 border">Desc</th></tr>
+            </thead>
+            <tbody id="salesTable"></tbody>
+          </table>
+        </div>
+        <div>
+          <h3 class="font-semibold mb-2">Expenses</h3>
+          <table class="w-full text-left border border-gray-300">
+            <thead class="bg-gray-100">
+              <tr><th class="px-2 py-1 border">Date</th><th class="px-2 py-1 border">Amount</th><th class="px-2 py-1 border">Category</th><th class="px-2 py-1 border">Desc</th></tr>
+            </thead>
+            <tbody id="expensesTable"></tbody>
+          </table>
+        </div>
+        <div>
+          <h3 class="font-semibold mb-2">Purchases</h3>
+          <table class="w-full text-left border border-gray-300">
+            <thead class="bg-gray-100">
+              <tr><th class="px-2 py-1 border">Date</th><th class="px-2 py-1 border">Amount</th><th class="px-2 py-1 border">Party</th><th class="px-2 py-1 border">Desc</th></tr>
+            </thead>
+            <tbody id="purchasesTable"></tbody>
+          </table>
+        </div>
+      </div>
     </section>
 
   </main>
 
   <!-- JavaScript -->
   <script>
-    const ctx = document.getElementById('expenseChart').getContext('2d');
-    let expenses = [];
-
-    const chart = new Chart(ctx, {
-      type: 'bar',
-      data: {
-        labels: [],
-        datasets: [{
-          label: 'Expenses (₹)',
-          data: [],
-          backgroundColor: '#3b82f6'
-        }]
-      },
-      options: {
-        responsive: true,
-        scales: {
-          y: { beginAtZero: true }
-        }
-      }
-    });
-
-    function updateChart() {
-      const totals = {};
-      expenses.forEach(e => {
-        const label = `${e.month} - ${e.category}`;
-        totals[label] = (totals[label] || 0) + parseFloat(e.amount);
-      });
-
-      chart.data.labels = Object.keys(totals);
-      chart.data.datasets[0].data = Object.values(totals);
-      chart.update();
+    function authHeaders() {
+      const token = localStorage.getItem('token');
+      if (!token) { window.location.href = 'login.html'; return {}; }
+      return { Authorization: `Bearer ${token}` };
     }
 
-    function updateTable() {
-      const table = document.getElementById('expenseTable');
-      table.innerHTML = '';
-      expenses.forEach((e, i) => {
-        table.innerHTML += `
-          <tr>
-            <td class="px-4 py-2 border">${i + 1}</td>
-            <td class="px-4 py-2 border">${e.category}</td>
-            <td class="px-4 py-2 border">₹${e.amount}</td>
-            <td class="px-4 py-2 border">${e.month}</td>
-          </tr>`;
-      });
+    function fmt(n) { return `₹${Number(n || 0).toFixed(2)}`; }
+
+    async function loadParties() {
+      const res = await fetch('/api/parties', { headers: { ...authHeaders() }});
+      if (!res.ok) return;
+      const parties = await res.json();
+      const sel = document.getElementById('party');
+      sel.innerHTML = '<option value="">Select party (for purchases)</option>' + parties.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
     }
 
-    function addExpense() {
-      const category = document.getElementById('category').value.trim();
-      const amount = parseFloat(document.getElementById('amount').value.trim());
-      const month = document.getElementById('month').value.trim();
+    async function quickAdd() {
+      const type = document.getElementById('type').value;
+      const date = document.getElementById('date').value;
+      const amount = document.getElementById('amount').value;
+      const category = document.getElementById('category').value;
+      const description = document.getElementById('description').value;
+      const partyId = document.getElementById('party').value;
 
-      if (!category || isNaN(amount) || amount <= 0 || !month) {
-        alert("Please enter valid category, amount, and month.");
-        return;
+      try {
+        let url = '/api/sales';
+        let body = { date, amount, description };
+        if (type === 'expense') { url = '/api/expenses'; body = { date, amount, category, description }; }
+        if (type === 'purchase') { url = '/api/purchases'; body = { date, amount, description, partyId }; }
+        const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify(body) });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to add');
+        document.getElementById('amount').value = '';
+        document.getElementById('category').value = '';
+        document.getElementById('description').value = '';
+        refreshAll();
+      } catch (e) {
+        alert(e.message);
       }
+    }
 
-      expenses.push({ category, amount, month });
+    async function addParty() {
+      const name = prompt('Party name?');
+      if (!name) return;
+      const email = prompt('Party email? (optional)') || '';
+      const phone = prompt('Party phone? (optional)') || '';
+      const res = await fetch('/api/parties', { method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() }, body: JSON.stringify({ name, email, phone }) });
+      if (!res.ok) { const d = await res.json(); alert(d.error || 'Failed'); return; }
+      loadParties();
+    }
 
-      document.getElementById('category').value = '';
-      document.getElementById('amount').value = '';
-      document.getElementById('month').value = '';
+    async function refreshSummary() {
+      const from = document.getElementById('from').value;
+      const to = document.getElementById('to').value;
+      const qs = new URLSearchParams({ from, to });
+      const res = await fetch(`/api/summary?${qs}`, { headers: { ...authHeaders() }});
+      if (!res.ok) return;
+      const s = await res.json();
+      document.getElementById('sumSales').textContent = fmt(s.totalSales);
+      document.getElementById('sumExpenses').textContent = fmt(s.totalExpenses);
+      document.getElementById('sumPurchases').textContent = fmt(s.totalPurchases);
+      document.getElementById('sumProfit').textContent = fmt(s.profit);
+    }
 
-      updateTable();
-      updateChart();
+    async function refreshTable(endpoint, tbodyId, renderRow) {
+      const from = document.getElementById('from').value;
+      const to = document.getElementById('to').value;
+      const qs = new URLSearchParams({ from, to });
+      const res = await fetch(`/api/${endpoint}?${qs}`, { headers: { ...authHeaders() }});
+      if (!res.ok) return;
+      const list = await res.json();
+      const tbody = document.getElementById(tbodyId);
+      tbody.innerHTML = list.map(renderRow).join('');
+    }
+
+    function refreshAll() {
+      refreshSummary();
+      refreshTable('sales', 'salesTable', r => `<tr><td class="px-2 py-1 border">${r.date}</td><td class="px-2 py-1 border">${fmt(r.amount)}</td><td class="px-2 py-1 border">${r.description || ''}</td></tr>`);
+      refreshTable('expenses', 'expensesTable', r => `<tr><td class="px-2 py-1 border">${r.date}</td><td class="px-2 py-1 border">${fmt(r.amount)}</td><td class="px-2 py-1 border">${r.category || ''}</td><td class="px-2 py-1 border">${r.description || ''}</td></tr>`);
+      refreshTable('purchases', 'purchasesTable', r => `<tr><td class="px-2 py-1 border">${r.date}</td><td class="px-2 py-1 border">${fmt(r.amount)}</td><td class="px-2 py-1 border">${r.party_name || r.party_id}</td><td class="px-2 py-1 border">${r.description || ''}</td></tr>`);
     }
 
     document.getElementById('toggleDark').addEventListener('click', () => {
       document.documentElement.classList.toggle('dark');
-
-      const sections = ['header', 'formSection', 'chartSection', 'tableSection'];
-      sections.forEach(id => {
+      ['header','formSection','chartSection','tableSection'].forEach(id => {
         document.getElementById(id).classList.toggle('bg-gray-800');
         document.getElementById(id).classList.toggle('text-white');
       });
-
-      const table = document.getElementById('expenseTableContainer');
-      table.classList.toggle('border-gray-700');
-      table.querySelectorAll('thead').forEach(th => {
-        th.classList.toggle('bg-gray-700');
-      });
-
-      document.body.classList.toggle('bg-gray-100');
       document.body.classList.toggle('bg-gray-900');
-      document.body.classList.toggle('text-gray-800');
       document.body.classList.toggle('text-white');
     });
+
+    document.getElementById('logout').addEventListener('click', () => {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = 'login.html';
+    });
+
+    document.getElementById('sendEmail').addEventListener('click', async () => {
+      const to = prompt('Send summary to email:');
+      if (!to) return;
+      const from = document.getElementById('from').value;
+      const toDate = document.getElementById('to').value;
+      const res = await fetch('/api/summary/email', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        body: JSON.stringify({ to, from, to: toDate })
+      });
+      const data = await res.json();
+      if (!res.ok) { alert(data.error || 'Failed'); return; }
+      alert('Email queued/sent.');
+    });
+
+    // Default date = today
+    document.getElementById('date').valueAsDate = new Date();
+    loadParties();
+    refreshAll();
   </script>
 
 </body>

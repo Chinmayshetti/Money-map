@@ -5,10 +5,24 @@
   <title>Login - MoneyMap</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
-    function handleLogin(event) {
-      event.preventDefault(); // prevent form from refreshing
-      // simulate successful login
-      window.location.href = "dashboard.html";
+    async function handleLogin(event) {
+      event.preventDefault();
+      const email = document.getElementById('email').value.trim();
+      const password = document.getElementById('password').value.trim();
+      try {
+        const res = await fetch('/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Login failed');
+        localStorage.setItem('token', data.token);
+        localStorage.setItem('user', JSON.stringify(data.user));
+        window.location.href = 'dashboard.html';
+      } catch (err) {
+        alert(err.message);
+      }
     }
   </script>
 </head>
@@ -16,8 +30,8 @@
   <div class="bg-white p-8 rounded shadow-md w-full max-w-md">
     <h2 class="text-2xl font-bold mb-6 text-center">Login to MoneyMap</h2>
     <form onsubmit="handleLogin(event)">
-      <input type="email" placeholder="Email" class="w-full p-3 mb-4 border rounded" required />
-      <input type="password" placeholder="Password" class="w-full p-3 mb-4 border rounded" required />
+      <input id="email" type="email" placeholder="Email" class="w-full p-3 mb-4 border rounded" required />
+      <input id="password" type="password" placeholder="Password" class="w-full p-3 mb-4 border rounded" required />
       <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700">
         Login
       </button>
